@@ -1,0 +1,21 @@
+{
+  "tasks": {
+    "dev": "deno run --allow-net --allow-read --allow-write --allow-env --allow-ffi --watch server/main.ts",
+    "start": "deno run --allow-net --allow-read --allow-write --allow-env --allow-ffi server/main.ts",
+    "start:prod": "DENO_ENV=production SERVE_STATIC=true deno run --allow-net --allow-read --allow-write --allow-env --allow-ffi server/main.ts",
+    "test": "deno test --allow-net --allow-read --allow-write --allow-env --allow-ffi",
+    "db:init": "deno run --allow-read --allow-write --allow-env --allow-ffi server/db/init.ts",
+    "db:reset": "deno run --allow-read --allow-write --allow-env --allow-ffi server/db/init.ts --reset",
+    "build:client": "cd client && npm run build",
+    "build:all": "cd client && npm run build"
+  },
+  "imports": {
+    "@oak/oak": "jsr:@oak/oak@^17.1.4",
+    "@std/assert": "jsr:@std/assert@^1.0.0",
+    "fast-check": "npm:fast-check@^3.23.0"
+  },
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true
+  }
+}
