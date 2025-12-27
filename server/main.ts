@@ -29,6 +29,7 @@ import {
   pointsRouter,
   giftsRouter,
   adminRouter,
+  powRouter,
 } from "./routes/mod.ts";
 import statsRouter from "./routes/stats.ts";
 import { initializePool, initializeSchema } from "./db/mod.ts";
@@ -84,6 +85,9 @@ router.use("/api/gifts", giftsRouter.routes(), giftsRouter.allowedMethods());
 
 // Admin routes: /api/admin/*
 router.use("/api/admin", adminRouter.routes(), adminRouter.allowedMethods());
+
+// PoW routes: /api/pow/*
+router.use("/api/pow", powRouter.routes(), powRouter.allowedMethods());
 
 // ============================================================================
 // Middleware Setup

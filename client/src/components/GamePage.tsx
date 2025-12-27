@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useGameStore } from '@/stores/gameStore'
 import { useAuthStore } from '@/stores/authStore'
 import { GridDisplay } from '@/components/GridDisplay'
@@ -43,6 +44,7 @@ export function GamePage() {
     loadNewPuzzle,
     submitAnswer,
     resetGame,
+    fetchDailyRemaining,
   } = useGameStore()
 
   // Auth store
@@ -53,6 +55,13 @@ export function GamePage() {
     login,
     logout,
   } = useAuthStore()
+
+  // Fetch daily remaining when authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      fetchDailyRemaining()
+    }
+  }, [isAuthenticated, fetchDailyRemaining])
 
   // Handle next puzzle
   const handleNextPuzzle = () => {

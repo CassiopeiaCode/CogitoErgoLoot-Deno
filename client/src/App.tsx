@@ -4,8 +4,10 @@ import { GiftShop } from '@/components/GiftShop'
 import { MyGifts } from '@/components/MyGifts'
 import { CreateGift } from '@/components/CreateGift'
 import { AdminPage } from '@/components/AdminPage'
+import { PowIndicator } from '@/components/PowIndicator'
 import { Toaster } from '@/components/ui/sonner'
 import { useAuthStore } from '@/stores/authStore'
+import { usePowStore } from '@/stores/powStore'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
@@ -59,11 +61,25 @@ function App() {
   const [currentPage, setCurrentPage] = useState<Page>(() => parseUrl().page)
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(() => parseUrl().projectId)
   const { isAuthenticated, checkAuth } = useAuthStore()
+  const { startPowTimer, stopPowTimer } = usePowStore()
   
   // Check auth on app mount (only once)
   useEffect(() => {
     checkAuth()
   }, [checkAuth])
+  
+  // Start/stop PoW timer based on auth state
+  useEffect(() => {
+    if (isAuthenticated) {
+      startPowTimer()
+    } else {
+      stopPowTimer()
+    }
+    
+    return () => {
+      stopPowTimer()
+    }
+  }, [isAuthenticated, startPowTimer, stopPowTimer])
   
   // Handle browser back/forward
   useEffect(() => {
@@ -120,13 +136,16 @@ function App() {
                   <TabsTrigger value="create">➕ 发布</TabsTrigger>
                 </TabsList>
               </Tabs>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigateTo('admin')}
-              >
-                管理后台
-              </Button>
+              <div className="flex items-center gap-4">
+                <PowIndicator />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => navigateTo('admin')}
+                >
+                  管理后台
+                </Button>
+              </div>
             </div>
           </div>
         )}

@@ -11,3 +11,4 @@ export { default as redemptionRouter } from "./redemption.ts";
 export { default as pointsRouter } from "./points.ts";
 export { default as giftsRouter } from "./gifts.ts";
 export { default as adminRouter } from "./admin.ts";
+export { default as powRouter } from "./pow.ts";

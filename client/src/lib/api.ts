@@ -176,6 +176,48 @@ export const authApi = {
 }
 
 // ============================================================================
+// PoW API
+// ============================================================================
+
+export interface PowStatusResponse {
+  hasValidPow: boolean
+  powExpiresAt?: number
+  hasOngoingChallenge: boolean
+  challengeExpiresAt?: number
+}
+
+export interface PowChallengeResponse {
+  challenge: string
+  difficulty: number
+  expiresAt: number
+}
+
+export interface PowVerifyResponse {
+  valid: boolean
+  message?: string
+  powExpiresAt?: number
+}
+
+export const powApi = {
+  getStatus: async (): Promise<PowStatusResponse> => {
+    return fetchApi<PowStatusResponse>('/pow/status', { showToast: false })
+  },
+  
+  requestChallenge: async (): Promise<PowChallengeResponse> => {
+    return fetchApi<PowChallengeResponse>('/pow/challenge', {
+      method: 'POST',
+    })
+  },
+  
+  verify: async (challenge: string, nonce: string): Promise<PowVerifyResponse> => {
+    return fetchApi<PowVerifyResponse>('/pow/verify', {
+      method: 'POST',
+      body: JSON.stringify({ challenge, nonce }),
+    })
+  },
+}
+
+// ============================================================================
 // Puzzle API
 // Requirements: 2.1, 4.4, 4.5, 4.6, 5.4
 // ============================================================================

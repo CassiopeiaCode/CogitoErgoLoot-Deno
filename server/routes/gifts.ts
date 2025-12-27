@@ -17,6 +17,7 @@ import {
   getMyPurchases,
 } from "../services/gift_service.ts";
 import { getUserById, getProjectPurchaseRecords } from "../db/queries.ts";
+import { hasValidPow } from "../services/pow_service.ts";
 
 const router = new Router<AuthState>();
 
@@ -206,6 +207,17 @@ router.post("/:id/purchase", requireAuth, async (ctx: RouterContext<"/:id/purcha
   if (!projectId) {
     ctx.response.status = 400;
     ctx.response.body = { error: "缺少项目ID", code: "MISSING_ID" };
+    return;
+  }
+  
+  // Check PoW validation (15 minutes)
+  if (!hasValidPow(userId)) {
+    ctx.response.status = 403;
+    ctx.response.body = { 
+      error: "需要完成人机验证", 
+      message: "请先完成人机验证后再购买礼盒。",
+      code: "POW_REQUIRED" 
+    };
     return;
   }
   

@@ -29,6 +29,7 @@ import {
   getUserRecentPuzzleIds,
   createSubmissionRecord,
 } from "../db/queries.ts";
+import { hasValidPow, PowError } from "../services/pow_service.ts";
 
 const router = new Router<AuthState>();
 
@@ -148,6 +149,17 @@ router.post("/submit", requireAuth, async (ctx: Context<AuthState>) => {
       error: "没有剩余尝试次数",
       message: "你已用完此谜题的所有尝试次数。",
       code: "NO_ATTEMPTS_REMAINING",
+    };
+    return;
+  }
+  
+  // Check PoW validation (15 minutes)
+  if (!hasValidPow(userId)) {
+    ctx.response.status = 403;
+    ctx.response.body = {
+      error: "需要完成人机验证",
+      message: "请先完成人机验证后再提交��案。",
+      code: "POW_REQUIRED",
     };
     return;
   }
