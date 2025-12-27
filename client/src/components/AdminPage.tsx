@@ -24,6 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { toast } from 'sonner'
+import { Shield, Users, Coins, Package, ShoppingCart, LogOut, Settings, AlertTriangle, Lock } from 'lucide-react'
 
 export function AdminPage() {
   const [token, setToken] = useState<string | null>(() => 
@@ -83,7 +84,6 @@ export function AdminPage() {
       setProjects(projectsRes.projects)
     } catch (err) {
       if (err instanceof Error && err.message.includes('401')) {
-        // Token expired
         handleLogout()
         toast.error('登录已过期，请重新登录')
       }
@@ -137,7 +137,7 @@ export function AdminPage() {
       setAdjustUser(null)
       setAdjustAmount('')
       setAdjustReason('')
-      loadData() // Refresh
+      loadData()
     } catch {
       // Error already shown
     } finally {
@@ -161,12 +161,15 @@ export function AdminPage() {
   if (isConfigured === false) {
     return (
       <div className="min-h-screen flex items-center justify-center p-8">
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle>⚠️ 管理功能未配置</CardTitle>
+        <Card className="max-w-md glass border-white/10">
+          <CardHeader className="text-center">
+            <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center mb-4">
+              <AlertTriangle className="w-8 h-8 text-white" />
+            </div>
+            <CardTitle>管理功能未配置</CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-muted-foreground">
+            <p className="text-muted-foreground text-center">
               请在服务器环境变量中配置 ADMIN_USERNAME 和 ADMIN_PASSWORD
             </p>
           </CardContent>
@@ -179,7 +182,7 @@ export function AdminPage() {
   if (isConfigured === null) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Skeleton className="h-32 w-64" />
+        <div className="w-16 h-16 rounded-full border-4 border-blue-500/30 border-t-blue-500 animate-spin" />
       </div>
     )
   }
@@ -188,9 +191,13 @@ export function AdminPage() {
   if (!token) {
     return (
       <div className="min-h-screen flex items-center justify-center p-8">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <CardTitle>🔐 管理后台</CardTitle>
+        <Card className="w-full max-w-md glass border-white/10 overflow-hidden">
+          <div className="h-2 bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500" />
+          <CardHeader className="text-center pb-2">
+            <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mb-4">
+              <Lock className="w-8 h-8 text-white" />
+            </div>
+            <CardTitle className="text-2xl">管理后台</CardTitle>
             <CardDescription>请输入管理员凭据</CardDescription>
           </CardHeader>
           <CardContent>
@@ -202,6 +209,7 @@ export function AdminPage() {
                   value={username}
                   onChange={e => setUsername(e.target.value)}
                   autoComplete="username"
+                  className="bg-white/5 border-white/10"
                 />
               </div>
               <div className="space-y-2">
@@ -212,9 +220,14 @@ export function AdminPage() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   autoComplete="current-password"
+                  className="bg-white/5 border-white/10"
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={isLoggingIn}>
+              <Button 
+                type="submit" 
+                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500" 
+                disabled={isLoggingIn}
+              >
                 {isLoggingIn ? '登录中...' : '登录'}
               </Button>
             </form>
@@ -223,66 +236,102 @@ export function AdminPage() {
       </div>
     )
   }
-  
+
   // Admin dashboard
   return (
-    <div className="min-h-screen p-8">
+    <div className="min-h-screen p-8 animate-fade-in">
       <div className="max-w-6xl mx-auto space-y-6">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-3xl font-bold">🔐 管理后台</h1>
-            <p className="text-muted-foreground">系统管理与数据统计</p>
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
+              <Shield className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-bold">管理后台</h1>
+              <p className="text-muted-foreground">系统管理与数据统计</p>
+            </div>
           </div>
-          <Button variant="outline" onClick={handleLogout}>退出登录</Button>
+          <Button 
+            variant="outline" 
+            onClick={handleLogout}
+            className="border-white/10 hover:bg-white/5"
+          >
+            <LogOut className="w-4 h-4 mr-2" />
+            退出登录
+          </Button>
         </div>
         
         {/* Stats */}
         {stats && (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card>
+            <Card className="glass border-white/10 card-hover">
               <CardContent className="pt-6">
-                <p className="text-2xl font-bold">{stats.totalUsers}</p>
-                <p className="text-sm text-muted-foreground">总用户数</p>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-10 h-10 rounded-lg bg-blue-500/20 flex items-center justify-center">
+                    <Users className="w-5 h-5 text-blue-400" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">总用户数</p>
+                </div>
+                <p className="text-3xl font-bold">{stats.totalUsers}</p>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="glass border-white/10 card-hover">
               <CardContent className="pt-6">
-                <p className="text-2xl font-bold">{stats.totalPoints}</p>
-                <p className="text-sm text-muted-foreground">流通积分</p>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center">
+                    <Coins className="w-5 h-5 text-amber-400" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">流通积分</p>
+                </div>
+                <p className="text-3xl font-bold">{stats.totalPoints}</p>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="glass border-white/10 card-hover">
               <CardContent className="pt-6">
-                <p className="text-2xl font-bold">{stats.totalProjects}</p>
-                <p className="text-sm text-muted-foreground">礼盒项目</p>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
+                    <Package className="w-5 h-5 text-purple-400" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">礼盒项目</p>
+                </div>
+                <p className="text-3xl font-bold">{stats.totalProjects}</p>
               </CardContent>
             </Card>
-            <Card>
+            <Card className="glass border-white/10 card-hover">
               <CardContent className="pt-6">
-                <p className="text-2xl font-bold">{stats.totalPurchases}</p>
-                <p className="text-sm text-muted-foreground">总购买数</p>
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-10 h-10 rounded-lg bg-green-500/20 flex items-center justify-center">
+                    <ShoppingCart className="w-5 h-5 text-green-400" />
+                  </div>
+                  <p className="text-sm text-muted-foreground">总购买数</p>
+                </div>
+                <p className="text-3xl font-bold">{stats.totalPurchases}</p>
               </CardContent>
             </Card>
           </div>
         )}
         
         {/* Tabs */}
-        <Tabs defaultValue="users">
-          <TabsList>
-            <TabsTrigger value="users">用户管理</TabsTrigger>
-            <TabsTrigger value="projects">礼盒项目</TabsTrigger>
+        <Tabs defaultValue="users" className="space-y-6">
+          <TabsList className="glass border-white/10 p-1">
+            <TabsTrigger value="users" className="data-[state=active]:bg-white/10">
+              <Users className="w-4 h-4 mr-2" />用户管理
+            </TabsTrigger>
+            <TabsTrigger value="projects" className="data-[state=active]:bg-white/10">
+              <Package className="w-4 h-4 mr-2" />礼盒项目
+            </TabsTrigger>
           </TabsList>
           
           {/* Users */}
           <TabsContent value="users">
             {isLoading ? (
-              <Skeleton className="h-64" />
+              <Skeleton className="h-64 rounded-xl" />
             ) : (
-              <Card>
+              <Card className="glass border-white/10 overflow-hidden">
                 <Table>
                   <TableHeader>
-                    <TableRow>
+                    <TableRow className="border-white/10 hover:bg-white/5">
                       <TableHead>用户名</TableHead>
                       <TableHead>积分余额</TableHead>
                       <TableHead>累计获得</TableHead>
@@ -292,9 +341,16 @@ export function AdminPage() {
                   </TableHeader>
                   <TableBody>
                     {users.map(user => (
-                      <TableRow key={user.id}>
-                        <TableCell className="font-medium">{user.username} (ID: {user.id})</TableCell>
-                        <TableCell>{user.pointsBalance}</TableCell>
+                      <TableRow key={user.id} className="border-white/10 hover:bg-white/5">
+                        <TableCell className="font-medium">
+                          {user.username} 
+                          <span className="text-muted-foreground ml-1">(ID: {user.id})</span>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30">
+                            {user.pointsBalance}
+                          </Badge>
+                        </TableCell>
                         <TableCell>{user.totalEarned}</TableCell>
                         <TableCell>{new Date(user.createdAt).toLocaleDateString()}</TableCell>
                         <TableCell>
@@ -302,7 +358,9 @@ export function AdminPage() {
                             variant="outline"
                             size="sm"
                             onClick={() => setAdjustUser(user)}
+                            className="border-white/10 hover:bg-white/5"
                           >
+                            <Settings className="w-4 h-4 mr-1" />
                             调整积分
                           </Button>
                         </TableCell>
@@ -317,12 +375,12 @@ export function AdminPage() {
           {/* Projects */}
           <TabsContent value="projects">
             {isLoading ? (
-              <Skeleton className="h-64" />
+              <Skeleton className="h-64 rounded-xl" />
             ) : (
-              <Card>
+              <Card className="glass border-white/10 overflow-hidden">
                 <Table>
                   <TableHeader>
-                    <TableRow>
+                    <TableRow className="border-white/10 hover:bg-white/5">
                       <TableHead>标题</TableHead>
                       <TableHead>发布者</TableHead>
                       <TableHead>价格</TableHead>
@@ -333,15 +391,19 @@ export function AdminPage() {
                   </TableHeader>
                   <TableBody>
                     {projects.map(project => (
-                      <TableRow key={project.id}>
+                      <TableRow key={project.id} className="border-white/10 hover:bg-white/5">
                         <TableCell className="font-medium">{project.title}</TableCell>
-                        <TableCell>{project.creatorUsername} (ID: {project.creatorId})</TableCell>
+                        <TableCell>
+                          {project.creatorUsername}
+                          <span className="text-muted-foreground ml-1">(ID: {project.creatorId})</span>
+                        </TableCell>
                         <TableCell>{project.price}</TableCell>
                         <TableCell>{project.totalCount - project.remainingCount} / {project.totalCount}</TableCell>
                         <TableCell>
-                          <Badge variant={
-                            project.status === 'active' ? 'default' :
-                            project.status === 'sold_out' ? 'secondary' : 'outline'
+                          <Badge className={
+                            project.status === 'active' ? 'bg-green-500/20 text-green-400 border-green-500/30' :
+                            project.status === 'sold_out' ? 'bg-amber-500/20 text-amber-400 border-amber-500/30' : 
+                            'bg-white/10 text-white/60'
                           }>
                             {project.status === 'active' ? '进行中' :
                              project.status === 'sold_out' ? '已售罄' : '已关闭'}
@@ -353,6 +415,7 @@ export function AdminPage() {
                               variant="destructive"
                               size="sm"
                               onClick={() => handleCloseProject(project.id)}
+                              className="bg-red-500/20 text-red-400 border-red-500/30 hover:bg-red-500/30"
                             >
                               关闭
                             </Button>
@@ -369,7 +432,7 @@ export function AdminPage() {
         
         {/* Adjust Points Dialog */}
         <Dialog open={!!adjustUser} onOpenChange={() => setAdjustUser(null)}>
-          <DialogContent>
+          <DialogContent className="glass border-white/10">
             <DialogHeader>
               <DialogTitle>调整积分</DialogTitle>
               <DialogDescription>
@@ -377,9 +440,9 @@ export function AdminPage() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label>当前余额</Label>
-                <p className="text-lg font-bold">{adjustUser?.pointsBalance}</p>
+              <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+                <p className="text-sm text-muted-foreground mb-1">当前余额</p>
+                <p className="text-2xl font-bold text-amber-400">{adjustUser?.pointsBalance}</p>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="amount">调整数量</Label>
@@ -389,6 +452,7 @@ export function AdminPage() {
                   value={adjustAmount}
                   onChange={e => setAdjustAmount(e.target.value)}
                   placeholder="正数增加，负数扣除"
+                  className="bg-white/5 border-white/10"
                 />
               </div>
               <div className="space-y-2">
@@ -398,12 +462,17 @@ export function AdminPage() {
                   value={adjustReason}
                   onChange={e => setAdjustReason(e.target.value)}
                   placeholder="调整原因"
+                  className="bg-white/5 border-white/10"
                 />
               </div>
             </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setAdjustUser(null)}>取消</Button>
-              <Button onClick={handleAdjustPoints} disabled={isAdjusting}>
+            <DialogFooter className="gap-2">
+              <Button variant="outline" onClick={() => setAdjustUser(null)} className="border-white/10">取消</Button>
+              <Button 
+                onClick={handleAdjustPoints} 
+                disabled={isAdjusting}
+                className="bg-gradient-to-r from-blue-600 to-purple-600"
+              >
                 {isAdjusting ? '处理中...' : '确认调整'}
               </Button>
             </DialogFooter>

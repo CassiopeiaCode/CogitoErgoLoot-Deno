@@ -29,13 +29,13 @@ export function GridDisplay({ grid, label, cellSize = 24 }: GridDisplayProps) {
       {label && (
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-muted-foreground">{label}</span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs px-2 py-0.5 rounded-full bg-white/5 text-muted-foreground">
             {rows}×{cols}
           </span>
         </div>
       )}
       <div
-        className="inline-grid gap-px bg-border rounded overflow-hidden"
+        className="inline-grid gap-[1px] bg-white/10 rounded-lg overflow-hidden shadow-lg"
         style={{
           gridTemplateColumns: `repeat(${cols}, ${cellSize}px)`,
           gridTemplateRows: `repeat(${rows}, ${cellSize}px)`,
@@ -46,7 +46,7 @@ export function GridDisplay({ grid, label, cellSize = 24 }: GridDisplayProps) {
             <div
               key={`${rowIndex}-${colIndex}`}
               className={cn(
-                'transition-colors',
+                'transition-all duration-150 hover:brightness-110',
                 getArcCellClass(cell)
               )}
               style={{

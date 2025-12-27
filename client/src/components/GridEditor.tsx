@@ -1,7 +1,7 @@
 import { cn, getArcCellClass } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Copy, RotateCcw } from 'lucide-react'
+import { Copy, RotateCcw, Maximize2, Minimize2 } from 'lucide-react'
 
 interface GridEditorProps {
   grid: number[][]
@@ -99,29 +99,31 @@ export function GridEditor({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {/* Dimension Controls */}
-      <div className="flex items-center gap-4 flex-wrap">
-        <div className="flex items-center gap-2">
-          <label className="text-sm text-muted-foreground">宽度:</label>
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">
+          <Maximize2 className="w-3.5 h-3.5 text-muted-foreground" />
+          <label className="text-sm text-muted-foreground">宽:</label>
           <Input
             type="number"
             min={1}
             max={maxSize}
             value={cols}
             onChange={(e) => handleWidthChange(parseInt(e.target.value) || 1)}
-            className="w-16 h-8 text-center"
+            className="w-14 h-7 text-center bg-transparent border-white/10 text-sm"
           />
         </div>
-        <div className="flex items-center gap-2">
-          <label className="text-sm text-muted-foreground">高度:</label>
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10">
+          <Minimize2 className="w-3.5 h-3.5 text-muted-foreground rotate-90" />
+          <label className="text-sm text-muted-foreground">高:</label>
           <Input
             type="number"
             min={1}
             max={maxSize}
             value={rows}
             onChange={(e) => handleHeightChange(parseInt(e.target.value) || 1)}
-            className="w-16 h-8 text-center"
+            className="w-14 h-7 text-center bg-transparent border-white/10 text-sm"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -131,8 +133,9 @@ export function GridEditor({
             onClick={handleCopyInput}
             disabled={!testInput}
             title="复制测试输入到答案区"
+            className="border-white/10 hover:bg-white/5 h-8"
           >
-            <Copy className="w-4 h-4 mr-1" />
+            <Copy className="w-3.5 h-3.5 mr-1.5" />
             复制输入
           </Button>
           <Button
@@ -140,8 +143,9 @@ export function GridEditor({
             size="sm"
             onClick={handleResetGrid}
             title="重置为初始状态"
+            className="border-white/10 hover:bg-white/5 h-8"
           >
-            <RotateCcw className="w-4 h-4 mr-1" />
+            <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
             重置
           </Button>
         </div>
@@ -149,14 +153,14 @@ export function GridEditor({
 
       {/* Grid Display with Dimensions */}
       <div className="flex items-center gap-2">
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-400">
           {rows}×{cols}
         </span>
       </div>
 
       {/* Editable Grid */}
       <div
-        className="inline-grid gap-px bg-border rounded overflow-hidden cursor-pointer"
+        className="inline-grid gap-[1px] bg-white/10 rounded-lg overflow-hidden cursor-pointer shadow-lg ring-2 ring-purple-500/30"
         style={{
           gridTemplateColumns: `repeat(${cols}, ${cellSize}px)`,
           gridTemplateRows: `repeat(${rows}, ${cellSize}px)`,
@@ -167,7 +171,7 @@ export function GridEditor({
             <div
               key={`${rowIndex}-${colIndex}`}
               className={cn(
-                'transition-colors hover:opacity-80 active:opacity-60',
+                'transition-all duration-100 hover:brightness-125 hover:scale-105 active:scale-95',
                 getArcCellClass(cell)
               )}
               style={{
