@@ -4,7 +4,7 @@
  * Provides puzzle statistics endpoints.
  */
 
-import { Router, Context } from "../deps.ts";
+import { Router, Context, RouterContext } from "../deps.ts";
 import type { AuthState } from "../middleware/auth.ts";
 import { requireAuth } from "../middleware/auth.ts";
 import {
@@ -38,7 +38,7 @@ router.get("/summary", (ctx: Context<AuthState>) => {
  * GET /api/stats/puzzle/:id
  * Get statistics for a specific puzzle
  */
-router.get("/puzzle/:id", (ctx: Context<AuthState>) => {
+router.get("/puzzle/:id", (ctx: RouterContext<"/puzzle/:id", { id: string }, AuthState>) => {
   const puzzleId = ctx.params.id;
   
   if (!puzzleId) {

@@ -530,3 +530,457 @@ export function getRecentSubmissions(limit: number = 50): SubmissionRecord[] {
     [limit]
   );
 }
+
+
+// ============================================================================
+// Gift Box System Types
+// ============================================================================
+
+export interface UserPoints {
+  user_id: string;
+  balance: number;
+  total_earned: number;
+  updated_at: string;
+}
+
+export interface PointTransaction {
+  id: number;
+  user_id: string;
+  amount: number;
+  type: string;
+  reference_id: string | null;
+  description: string | null;
+  created_at: string;
+}
+
+export interface GiftProject {
+  id: string;
+  creator_id: string;
+  title: string;
+  description: string | null;
+  price: number;
+  total_count: number;
+  remaining_count: number;
+  status: string;
+  created_at: string;
+}
+
+export interface GiftItem {
+  id: number;
+  project_id: string;
+  content: string;
+  buyer_id: string | null;
+  purchased_at: string | null;
+  status: string;
+}
+
+export interface AdminLog {
+  id: number;
+  action: string;
+  target_type: string | null;
+  target_id: string | null;
+  details: string | null;
+  created_at: string;
+}
+
+// ============================================================================
+// User Points CRUD Operations
+// ============================================================================
+
+/**
+ * Get user's point balance
+ */
+export function getUserPoints(userId: string): UserPoints | null {
+  return queryOne<UserPoints>(
+    `SELECT user_id, balance, total_earned, updated_at FROM user_points WHERE user_id = ?`,
+    [userId]
+  );
+}
+
+/**
+ * Initialize user points record if not exists
+ */
+export function ensureUserPoints(userId: string): UserPoints {
+  const db = getDb();
+  
+  db.prepare(`
+    INSERT OR IGNORE INTO user_points (user_id, balance, total_earned, updated_at)
+    VALUES (?, 0, 0, datetime('now'))
+  `).run(userId);
+  
+  return getUserPoints(userId)!;
+}
+
+/**
+ * Add points to user (for puzzle rewards)
+ */
+export function addUserPoints(
+  userId: string,
+  amount: number,
+  type: string,
+  referenceId?: string,
+  description?: string
+): UserPoints {
+  return transaction(() => {
+    ensureUserPoints(userId);
+    
+    const db = getDb();
+    
+    // Update balance
+    db.prepare(`
+      UPDATE user_points 
+      SET balance = balance + ?, 
+          total_earned = total_earned + ?,
+          updated_at = datetime('now')
+      WHERE user_id = ?
+    `).run(amount, amount > 0 ? amount : 0, userId);
+    
+    // Record transaction
+    db.prepare(`
+      INSERT INTO point_transactions (user_id, amount, type, reference_id, description, created_at)
+      VALUES (?, ?, ?, ?, ?, datetime('now'))
+    `).run(userId, amount, type, referenceId || null, description || null);
+    
+    return getUserPoints(userId)!;
+  });
+}
+
+/**
+ * Deduct points from user (for gift purchases)
+ */
+export function deductUserPoints(
+  userId: string,
+  amount: number,
+  type: string,
+  referenceId?: string,
+  description?: string
+): { success: boolean; points?: UserPoints; error?: string } {
+  return transaction(() => {
+    const points = ensureUserPoints(userId);
+    
+    if (points.balance < amount) {
+      return { success: false, error: "积分不足" };
+    }
+    
+    const db = getDb();
+    
+    // Update balance
+    db.prepare(`
+      UPDATE user_points 
+      SET balance = balance - ?,
+          updated_at = datetime('now')
+      WHERE user_id = ?
+    `).run(amount, userId);
+    
+    // Record transaction (negative amount)
+    db.prepare(`
+      INSERT INTO point_transactions (user_id, amount, type, reference_id, description, created_at)
+      VALUES (?, ?, ?, ?, ?, datetime('now'))
+    `).run(userId, -amount, type, referenceId || null, description || null);
+    
+    return { success: true, points: getUserPoints(userId)! };
+  });
+}
+
+/**
+ * Get user's point transaction history
+ */
+export function getPointTransactions(userId: string, limit: number = 50): PointTransaction[] {
+  return query<PointTransaction>(
+    `SELECT id, user_id, amount, type, reference_id, description, created_at
+     FROM point_transactions WHERE user_id = ? ORDER BY created_at DESC LIMIT ?`,
+    [userId, limit]
+  );
+}
+
+// ============================================================================
+// Gift Project CRUD Operations
+// ============================================================================
+
+/**
+ * Create a new gift project with items
+ */
+export function createGiftProject(
+  id: string,
+  creatorId: string,
+  title: string,
+  description: string | null,
+  price: number,
+  contents: string[]
+): GiftProject {
+  return transaction(() => {
+    const db = getDb();
+    
+    // Create project
+    db.prepare(`
+      INSERT INTO gift_projects (id, creator_id, title, description, price, total_count, remaining_count, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, 'active', datetime('now'))
+    `).run(id, creatorId, title, description, price, contents.length, contents.length);
+    
+    // Create items
+    const insertItem = db.prepare(`
+      INSERT INTO gift_items (project_id, content, status) VALUES (?, ?, 'available')
+    `);
+    
+    for (const content of contents) {
+      insertItem.run(id, content);
+    }
+    
+    return getGiftProject(id)!;
+  });
+}
+
+/**
+ * Get a gift project by ID
+ */
+export function getGiftProject(id: string): GiftProject | null {
+  return queryOne<GiftProject>(
+    `SELECT id, creator_id, title, description, price, total_count, remaining_count, status, created_at
+     FROM gift_projects WHERE id = ?`,
+    [id]
+  );
+}
+
+/**
+ * Get active gift projects (for marketplace)
+ */
+export function getActiveGiftProjects(limit: number = 50, offset: number = 0): GiftProject[] {
+  return query<GiftProject>(
+    `SELECT id, creator_id, title, description, price, total_count, remaining_count, status, created_at
+     FROM gift_projects WHERE status = 'active' AND remaining_count > 0
+     ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+    [limit, offset]
+  );
+}
+
+/**
+ * Get gift projects by creator
+ */
+export function getGiftProjectsByCreator(creatorId: string): GiftProject[] {
+  return query<GiftProject>(
+    `SELECT id, creator_id, title, description, price, total_count, remaining_count, status, created_at
+     FROM gift_projects WHERE creator_id = ? ORDER BY created_at DESC`,
+    [creatorId]
+  );
+}
+
+/**
+ * Get all gift projects (for admin)
+ */
+export function getAllGiftProjects(limit: number = 100, offset: number = 0): GiftProject[] {
+  return query<GiftProject>(
+    `SELECT id, creator_id, title, description, price, total_count, remaining_count, status, created_at
+     FROM gift_projects ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+    [limit, offset]
+  );
+}
+
+/**
+ * Update gift project status
+ */
+export function updateGiftProjectStatus(id: string, status: string): boolean {
+  const affected = execute(
+    `UPDATE gift_projects SET status = ? WHERE id = ?`,
+    [status, id]
+  );
+  return affected > 0;
+}
+
+/**
+ * Purchase a gift item from a project
+ */
+export function purchaseGiftItem(
+  projectId: string,
+  buyerId: string
+): { success: boolean; item?: GiftItem; error?: string } {
+  return transaction(() => {
+    const db = getDb();
+    
+    // Get project
+    const project = getGiftProject(projectId);
+    if (!project) {
+      return { success: false, error: "项目不存在" };
+    }
+    
+    if (project.status !== "active") {
+      return { success: false, error: "项目已关闭" };
+    }
+    
+    if (project.remaining_count <= 0) {
+      return { success: false, error: "礼盒已售罄" };
+    }
+    
+    // Check user points
+    const points = getUserPoints(buyerId);
+    if (!points || points.balance < project.price) {
+      return { success: false, error: "积分不足" };
+    }
+    
+    // Get an available item
+    const item = queryOne<GiftItem>(
+      `SELECT id, project_id, content, buyer_id, purchased_at, status
+       FROM gift_items WHERE project_id = ? AND status = 'available' LIMIT 1`,
+      [projectId]
+    );
+    
+    if (!item) {
+      return { success: false, error: "没有可用的礼盒" };
+    }
+    
+    // Deduct points
+    db.prepare(`
+      UPDATE user_points SET balance = balance - ?, updated_at = datetime('now') WHERE user_id = ?
+    `).run(project.price, buyerId);
+    
+    // Record transaction
+    db.prepare(`
+      INSERT INTO point_transactions (user_id, amount, type, reference_id, description, created_at)
+      VALUES (?, ?, 'gift_purchase', ?, ?, datetime('now'))
+    `).run(buyerId, -project.price, projectId, `购买礼盒: ${project.title}`);
+    
+    // Update item
+    db.prepare(`
+      UPDATE gift_items SET buyer_id = ?, purchased_at = datetime('now'), status = 'sold' WHERE id = ?
+    `).run(buyerId, item.id);
+    
+    // Update project remaining count
+    db.prepare(`
+      UPDATE gift_projects SET remaining_count = remaining_count - 1 WHERE id = ?
+    `).run(projectId);
+    
+    // Check if sold out
+    const updatedProject = getGiftProject(projectId);
+    if (updatedProject && updatedProject.remaining_count <= 0) {
+      db.prepare(`UPDATE gift_projects SET status = 'sold_out' WHERE id = ?`).run(projectId);
+    }
+    
+    // Return updated item
+    const purchasedItem = queryOne<GiftItem>(
+      `SELECT id, project_id, content, buyer_id, purchased_at, status FROM gift_items WHERE id = ?`,
+      [item.id]
+    );
+    
+    return { success: true, item: purchasedItem! };
+  });
+}
+
+/**
+ * Get gift items purchased by a user
+ */
+export function getUserPurchasedGifts(userId: string): (GiftItem & { project_title: string; project_price: number })[] {
+  return query<GiftItem & { project_title: string; project_price: number }>(
+    `SELECT gi.id, gi.project_id, gi.content, gi.buyer_id, gi.purchased_at, gi.status,
+            gp.title as project_title, gp.price as project_price
+     FROM gift_items gi
+     JOIN gift_projects gp ON gi.project_id = gp.id
+     WHERE gi.buyer_id = ?
+     ORDER BY gi.purchased_at DESC`,
+    [userId]
+  );
+}
+
+/**
+ * Get purchase records for a project (for project creator)
+ */
+export function getProjectPurchaseRecords(projectId: string): {
+  id: number;
+  buyer_id: string;
+  buyer_username: string;
+  purchased_at: string;
+}[] {
+  return query<{
+    id: number;
+    buyer_id: string;
+    buyer_username: string;
+    purchased_at: string;
+  }>(
+    `SELECT gi.id, gi.buyer_id, u.username as buyer_username, gi.purchased_at
+     FROM gift_items gi
+     JOIN users u ON gi.buyer_id = u.id
+     WHERE gi.project_id = ? AND gi.status = 'sold'
+     ORDER BY gi.purchased_at DESC`,
+    [projectId]
+  );
+}
+
+// ============================================================================
+// Admin Operations
+// ============================================================================
+
+/**
+ * Create admin log entry
+ */
+export function createAdminLog(
+  action: string,
+  targetType?: string,
+  targetId?: string,
+  details?: object
+): void {
+  execute(
+    `INSERT INTO admin_logs (action, target_type, target_id, details, created_at)
+     VALUES (?, ?, ?, ?, datetime('now'))`,
+    [action, targetType || null, targetId || null, details ? JSON.stringify(details) : null]
+  );
+}
+
+/**
+ * Get admin logs
+ */
+export function getAdminLogs(limit: number = 100): AdminLog[] {
+  return query<AdminLog>(
+    `SELECT id, action, target_type, target_id, details, created_at
+     FROM admin_logs ORDER BY created_at DESC LIMIT ?`,
+    [limit]
+  );
+}
+
+/**
+ * Get all users (for admin)
+ */
+export function getAllUsers(limit: number = 100, offset: number = 0): User[] {
+  return query<User>(
+    `SELECT id, username, created_at, last_login_at FROM users ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+    [limit, offset]
+  );
+}
+
+/**
+ * Get user count
+ */
+export function getUserCount(): number {
+  const result = queryOne<{ cnt: number }>(`SELECT COUNT(*) as cnt FROM users`);
+  return result?.cnt ?? 0;
+}
+
+/**
+ * Admin adjust user points
+ */
+export function adminAdjustPoints(
+  userId: string,
+  amount: number,
+  description: string
+): UserPoints {
+  return addUserPoints(userId, amount, "admin_adjust", undefined, description);
+}
+
+/**
+ * Get system statistics for admin
+ */
+export function getSystemStats(): {
+  totalUsers: number;
+  totalPoints: number;
+  totalProjects: number;
+  totalPurchases: number;
+} {
+  const users = queryOne<{ cnt: number }>(`SELECT COUNT(*) as cnt FROM users`);
+  const points = queryOne<{ total: number }>(`SELECT COALESCE(SUM(balance), 0) as total FROM user_points`);
+  const projects = queryOne<{ cnt: number }>(`SELECT COUNT(*) as cnt FROM gift_projects`);
+  const purchases = queryOne<{ cnt: number }>(`SELECT COUNT(*) as cnt FROM gift_items WHERE status = 'sold'`);
+  
+  return {
+    totalUsers: users?.cnt ?? 0,
+    totalPoints: points?.total ?? 0,
+    totalProjects: projects?.cnt ?? 0,
+    totalPurchases: purchases?.cnt ?? 0,
+  };
+}

@@ -29,6 +29,11 @@ export {
   type User,
   type RedemptionCode,
   type DailyCompletion,
+  type UserPoints,
+  type PointTransaction,
+  type GiftProject,
+  type GiftItem,
+  type AdminLog,
   
   // User operations
   upsertUser,
@@ -36,6 +41,8 @@ export {
   getUserByUsername,
   updateUserLastLogin,
   deleteUser,
+  getAllUsers,
+  getUserCount,
   
   // Redemption code operations
   createRedemptionCode,
@@ -55,4 +62,27 @@ export {
   // Transaction operations
   createRedemptionCodeWithValidation,
   recordCompletionAndCreateCode,
+  
+  // Points operations
+  getUserPoints,
+  ensureUserPoints,
+  addUserPoints,
+  deductUserPoints,
+  getPointTransactions,
+  adminAdjustPoints,
+  
+  // Gift operations
+  createGiftProject,
+  getGiftProject,
+  getActiveGiftProjects,
+  getGiftProjectsByCreator,
+  getAllGiftProjects,
+  updateGiftProjectStatus,
+  purchaseGiftItem,
+  getUserPurchasedGifts,
+  
+  // Admin operations
+  createAdminLog,
+  getAdminLogs,
+  getSystemStats,
 } from "./queries.ts";

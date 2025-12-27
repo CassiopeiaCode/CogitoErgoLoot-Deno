@@ -189,13 +189,245 @@ export interface NewPuzzleResponse {
 export interface SubmitAnswerResponse {
   correct: boolean
   remainingAttempts: number
-  redemptionCode?: string
+  pointsAwarded?: number
+  pointsBalance?: number
   correctAnswer?: number[][]
   message?: string
 }
 
 export interface CorrectAnswerResponse {
   answer: number[][]
+}
+
+// ============================================================================
+// Points API
+// ============================================================================
+
+export interface PointsBalanceResponse {
+  balance: number
+  totalEarned: number
+  puzzleReward: number
+}
+
+export interface PointTransaction {
+  id: number
+  amount: number
+  type: string
+  referenceId: string | null
+  description: string | null
+  createdAt: string
+}
+
+export interface PointsHistoryResponse {
+  transactions: PointTransaction[]
+}
+
+export const pointsApi = {
+  getBalance: async (): Promise<PointsBalanceResponse> => {
+    return fetchApi<PointsBalanceResponse>('/points/balance')
+  },
+  
+  getHistory: async (limit: number = 50): Promise<PointsHistoryResponse> => {
+    return fetchApi<PointsHistoryResponse>(`/points/history?limit=${limit}`)
+  },
+}
+
+// ============================================================================
+// Gifts API
+// ============================================================================
+
+export interface GiftProject {
+  id: string
+  creatorId: string
+  creatorUsername: string
+  title: string
+  description: string | null
+  price: number
+  totalCount: number
+  remainingCount: number
+  status: string
+  createdAt: string
+}
+
+export interface GiftProjectsResponse {
+  projects: GiftProject[]
+}
+
+export interface PurchasedGift {
+  id: number
+  projectId: string
+  projectTitle: string
+  projectPrice: number
+  content: string
+  purchasedAt: string
+}
+
+export interface MyPurchasesResponse {
+  purchases: PurchasedGift[]
+}
+
+export interface CreateProjectResponse {
+  message: string
+  project: {
+    id: string
+    title: string
+    price: number
+    totalCount: number
+  }
+}
+
+export interface PurchaseGiftResponse {
+  message: string
+  gift: {
+    id: number
+    content: string
+    purchasedAt: string
+  }
+}
+
+export const giftsApi = {
+  getProjects: async (limit: number = 50, offset: number = 0): Promise<GiftProjectsResponse> => {
+    return fetchApi<GiftProjectsResponse>(`/gifts?limit=${limit}&offset=${offset}`)
+  },
+  
+  getProject: async (id: string): Promise<{ project: GiftProject }> => {
+    return fetchApi<{ project: GiftProject }>(`/gifts/${id}`)
+  },
+  
+  getMyProjects: async (): Promise<GiftProjectsResponse> => {
+    return fetchApi<GiftProjectsResponse>('/gifts/my/projects')
+  },
+  
+  getMyPurchases: async (): Promise<MyPurchasesResponse> => {
+    return fetchApi<MyPurchasesResponse>('/gifts/my/purchases')
+  },
+  
+  createProject: async (
+    title: string,
+    description: string | null,
+    price: number,
+    contents: string[]
+  ): Promise<CreateProjectResponse> => {
+    return fetchApi<CreateProjectResponse>('/gifts', {
+      method: 'POST',
+      body: JSON.stringify({ title, description, price, contents }),
+    })
+  },
+  
+  purchaseGift: async (projectId: string): Promise<PurchaseGiftResponse> => {
+    return fetchApi<PurchaseGiftResponse>(`/gifts/${projectId}/purchase`, {
+      method: 'POST',
+    })
+  },
+  
+  closeProject: async (projectId: string): Promise<{ message: string }> => {
+    return fetchApi<{ message: string }>(`/gifts/${projectId}/close`, {
+      method: 'POST',
+    })
+  },
+  
+  getProjectRecords: async (projectId: string): Promise<{
+    records: {
+      id: number
+      buyerId: string
+      buyerUsername: string
+      purchasedAt: string
+    }[]
+  }> => {
+    return fetchApi(`/gifts/${projectId}/records`)
+  },
+}
+
+// ============================================================================
+// Admin API
+// ============================================================================
+
+export interface AdminLoginResponse {
+  message: string
+  token: string
+}
+
+export interface AdminUser {
+  id: string
+  username: string
+  createdAt: string
+  lastLoginAt: string
+  pointsBalance: number
+  totalEarned: number
+}
+
+export interface AdminUsersResponse {
+  users: AdminUser[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface AdminStatsResponse {
+  stats: {
+    totalUsers: number
+    totalPoints: number
+    totalProjects: number
+    totalPurchases: number
+  }
+}
+
+export const adminApi = {
+  getStatus: async (): Promise<{ configured: boolean }> => {
+    return fetchApi<{ configured: boolean }>('/admin/status', { showToast: false })
+  },
+  
+  login: async (username: string, password: string): Promise<AdminLoginResponse> => {
+    return fetchApi<AdminLoginResponse>('/admin/login', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    })
+  },
+  
+  logout: async (token: string): Promise<void> => {
+    await fetchApi('/admin/logout', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  },
+  
+  getStats: async (token: string): Promise<AdminStatsResponse> => {
+    return fetchApi<AdminStatsResponse>('/admin/stats', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  },
+  
+  getUsers: async (token: string, limit: number = 50, offset: number = 0): Promise<AdminUsersResponse> => {
+    return fetchApi<AdminUsersResponse>(`/admin/users?limit=${limit}&offset=${offset}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  },
+  
+  adjustPoints: async (
+    token: string,
+    userId: string,
+    amount: number,
+    reason?: string
+  ): Promise<{ message: string }> => {
+    return fetchApi<{ message: string }>('/admin/points/adjust', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ userId, amount, reason }),
+    })
+  },
+  
+  getProjects: async (token: string): Promise<GiftProjectsResponse> => {
+    return fetchApi<GiftProjectsResponse>('/admin/projects', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  },
+  
+  closeProject: async (token: string, projectId: string): Promise<{ message: string }> => {
+    return fetchApi<{ message: string }>(`/admin/projects/${projectId}/close`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    })
+  },
 }
 
 export const puzzleApi = {

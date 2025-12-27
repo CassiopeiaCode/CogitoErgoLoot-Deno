@@ -1,4 +1,3 @@
-import { useEffect } from 'react'
 import { useGameStore } from '@/stores/gameStore'
 import { useAuthStore } from '@/stores/authStore'
 import { GridDisplay } from '@/components/GridDisplay'
@@ -31,7 +30,8 @@ export function GamePage() {
     gameStatus,
     remainingAttempts,
     dailyRemaining,
-    redemptionCode,
+    pointsAwarded,
+    pointsBalance,
     correctAnswer,
     isLoading,
     isSubmitting,
@@ -50,15 +50,9 @@ export function GamePage() {
     user, 
     isAuthenticated, 
     isLoading: authLoading,
-    checkAuth,
     login,
     logout,
   } = useAuthStore()
-
-  // Check authentication on mount
-  useEffect(() => {
-    checkAuth()
-  }, [checkAuth])
 
   // Handle next puzzle
   const handleNextPuzzle = () => {
@@ -141,7 +135,9 @@ export function GamePage() {
                   {user?.username?.charAt(0).toUpperCase() || 'U'}
                 </AvatarFallback>
               </Avatar>
-              <span className="text-sm font-medium">{user?.username}</span>
+              <span className="text-sm font-medium">
+                {user?.username} <span className="text-muted-foreground">(ID: {user?.id})</span>
+              </span>
               <Button variant="ghost" size="sm" onClick={handleLogout}>
                 退出
               </Button>
@@ -275,10 +271,15 @@ export function GamePage() {
               </DialogDescription>
             </DialogHeader>
             <div className="py-4">
-              {redemptionCode && (
+              {pointsAwarded !== null && (
                 <div className="bg-muted p-4 rounded-lg text-center">
-                  <p className="text-sm text-muted-foreground mb-2">你的兑换码：</p>
-                  <p className="text-2xl font-mono font-bold tracking-wider">{redemptionCode}</p>
+                  <p className="text-sm text-muted-foreground mb-2">获得积分：</p>
+                  <p className="text-3xl font-bold text-green-500">+{pointsAwarded}</p>
+                  {pointsBalance !== null && (
+                    <p className="text-sm text-muted-foreground mt-2">
+                      当前余额：{pointsBalance} 积分
+                    </p>
+                  )}
                 </div>
               )}
             </div>

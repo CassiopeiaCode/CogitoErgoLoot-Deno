@@ -22,7 +22,7 @@ import {
   canStartNewPuzzle,
   getDailyLimit,
 } from "../services/daily_limit_service.ts";
-import { generateCode, formatCodeForDisplay } from "../services/redemption_service.ts";
+import { awardPuzzleReward, getPuzzleRewardPoints } from "../services/points_service.ts";
 import { 
   recordPuzzleSubmit, 
   recordPuzzleSuccess,
@@ -206,11 +206,11 @@ router.post("/submit", requireAuth, async (ctx: Context<AuthState>) => {
   }
   
   if (validationResult.isCorrect) {
-    // Puzzle solved! Generate redemption code
+    // Puzzle solved! Award points instead of redemption code
     try {
-      // Record completion and generate code
+      // Record completion and award points
       recordCompletion(userId);
-      const code = generateCode(userId, session.puzzleId);
+      const { points, awarded } = awardPuzzleReward(userId, session.puzzleId);
       
       // Record puzzle statistics (success)
       recordPuzzleSuccess(session.puzzleId);
@@ -234,17 +234,18 @@ router.post("/submit", requireAuth, async (ctx: Context<AuthState>) => {
         success: true,
         correct: true,
         message: "恭喜！你成功解开了谜题！",
-        redemptionCode: formatCodeForDisplay(code),
+        pointsAwarded: awarded,
+        pointsBalance: points.balance,
         dailyRemaining,
         dailyLimit: getDailyLimit(),
       };
     } catch (err) {
-      console.error("Failed to generate redemption code:", err);
+      console.error("Failed to award points:", err);
       ctx.response.status = 500;
       ctx.response.body = {
-        error: "生成兑换码失败",
-        message: "你解开了谜题，但我们无法生成兑换码，请联系管理员。",
-        code: "CODE_GENERATION_ERROR",
+        error: "发放积分失败",
+        message: "你解开了谜题，但我们无法发放积分，请联系管理员。",
+        code: "POINTS_AWARD_ERROR",
       };
     }
   } else {

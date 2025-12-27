@@ -35,7 +35,8 @@ interface GameState {
   dailyRemaining: number
   
   // Result
-  redemptionCode: string | null
+  pointsAwarded: number | null
+  pointsBalance: number | null
   correctAnswer: number[][] | null
   
   // Loading states
@@ -51,7 +52,8 @@ interface GameState {
   setGameStatus: (status: GameStatus) => void
   setRemainingAttempts: (attempts: number) => void
   setDailyRemaining: (remaining: number) => void
-  setRedemptionCode: (code: string | null) => void
+  setPointsAwarded: (points: number | null) => void
+  setPointsBalance: (balance: number | null) => void
   setCorrectAnswer: (answer: number[][] | null) => void
   setIsLoading: (loading: boolean) => void
   setIsSubmitting: (submitting: boolean) => void
@@ -140,7 +142,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   gameStatus: 'idle',
   remainingAttempts: 2,
   dailyRemaining: 5,
-  redemptionCode: null,
+  pointsAwarded: null,
+  pointsBalance: null,
   correctAnswer: null,
   isLoading: false,
   isSubmitting: false,
@@ -154,7 +157,8 @@ export const useGameStore = create<GameState>((set, get) => ({
   setGameStatus: (status) => set({ gameStatus: status }),
   setRemainingAttempts: (attempts) => set({ remainingAttempts: attempts }),
   setDailyRemaining: (remaining) => set({ dailyRemaining: remaining }),
-  setRedemptionCode: (code) => set({ redemptionCode: code }),
+  setPointsAwarded: (points) => set({ pointsAwarded: points }),
+  setPointsBalance: (balance) => set({ pointsBalance: balance }),
   setCorrectAnswer: (answer) => set({ correctAnswer: answer }),
   setIsLoading: (loading) => set({ isLoading: loading }),
   setIsSubmitting: (submitting) => set({ isSubmitting: submitting }),
@@ -238,7 +242,8 @@ export const useGameStore = create<GameState>((set, get) => ({
         dailyRemaining: response.dailyRemaining,
         gameStatus: 'playing',
         answerGrid,
-        redemptionCode: null,
+        pointsAwarded: null,
+        pointsBalance: null,
         correctAnswer: null,
         isLoading: false,
         error: null,
@@ -284,11 +289,12 @@ export const useGameStore = create<GameState>((set, get) => ({
         // Requirement 4.5: Mark puzzle as solved
         set({ 
           gameStatus: 'success',
-          redemptionCode: response.redemptionCode || null,
+          pointsAwarded: response.pointsAwarded || null,
+          pointsBalance: response.pointsBalance || null,
           isSubmitting: false,
         })
         toast.success('🎉 回答正确！', {
-          description: '你成功解开了谜题！',
+          description: `你成功解开了谜题！获得 ${response.pointsAwarded || 0} 积分`,
           duration: 3000,
         })
         // Update daily remaining after success
@@ -361,7 +367,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     paintMode: 'paint',
     gameStatus: 'idle',
     remainingAttempts: 2,
-    redemptionCode: null,
+    pointsAwarded: null,
+    pointsBalance: null,
     correctAnswer: null,
     isLoading: false,
     isSubmitting: false,

@@ -26,6 +26,9 @@ import {
   puzzleRouter,
   dailyRouter,
   redemptionRouter,
+  pointsRouter,
+  giftsRouter,
+  adminRouter,
 } from "./routes/mod.ts";
 import statsRouter from "./routes/stats.ts";
 import { initializePool, initializeSchema } from "./db/mod.ts";
@@ -72,6 +75,15 @@ router.use("/api/redemption", redemptionRouter.routes(), redemptionRouter.allowe
 
 // Stats routes: /api/stats/*
 router.use("/api/stats", statsRouter.routes(), statsRouter.allowedMethods());
+
+// Points routes: /api/points/*
+router.use("/api/points", pointsRouter.routes(), pointsRouter.allowedMethods());
+
+// Gifts routes: /api/gifts/*
+router.use("/api/gifts", giftsRouter.routes(), giftsRouter.allowedMethods());
+
+// Admin routes: /api/admin/*
+router.use("/api/admin", adminRouter.routes(), adminRouter.allowedMethods());
 
 // ============================================================================
 // Middleware Setup

@@ -35,7 +35,7 @@ interface AuthState {
  * - 5.1: Track remaining attempts (requires auth)
  * - 5.2: Decrement attempts on incorrect answer (requires auth)
  */
-export const useAuthStore = create<AuthState>((set) => ({
+export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
   isAuthenticated: false,
   isLoading: true, // Start with loading to check auth status
@@ -56,6 +56,8 @@ export const useAuthStore = create<AuthState>((set) => ({
    * Requirement 1.4: Handle OAuth authentication failures
    */
   checkAuth: async () => {
+    const { isAuthenticated: wasAuthenticated } = get()
+    
     set({ isLoading: true, error: null })
     try {
       const currentUser = await authApi.getCurrentUser()
@@ -64,7 +66,8 @@ export const useAuthStore = create<AuthState>((set) => ({
         isAuthenticated: !!currentUser,
         isLoading: false 
       })
-      if (currentUser) {
+      // Only show welcome message if user just logged in (wasn't authenticated before)
+      if (currentUser && !wasAuthenticated) {
         toast.success(`欢迎回来，${currentUser.username}！`, {
           duration: 2000,
         })

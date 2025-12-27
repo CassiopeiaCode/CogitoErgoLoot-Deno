@@ -23,3 +23,13 @@ export {
   prodCors,
   getEnvCors,
 } from "./cors.ts";
+
+export {
+  isAdminConfigured,
+  validateAdminCredentials,
+  createAdminSession,
+  validateAdminSession,
+  invalidateAdminSession,
+  requireAdmin,
+  type AdminAuthState,
+} from "./admin_auth.ts";

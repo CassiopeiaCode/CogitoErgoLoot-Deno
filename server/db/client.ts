@@ -7,7 +7,7 @@
  * Requirements: 9.2, 9.4
  */
 
-import { Database } from "jsr:@db/sqlite@0.12";
+import { Database, type BindValue } from "jsr:@db/sqlite@0.12";
 
 // Database configuration
 const DB_PATH = Deno.env.get("DB_PATH") || "./data/arc_puzzle.db";
@@ -62,7 +62,7 @@ export function getDb(): Database {
 /**
  * Execute a query and return all rows
  */
-export function query<T>(sql: string, params?: unknown[]): T[] {
+export function query<T>(sql: string, params?: BindValue[]): T[] {
   const database = getDb();
   const stmt = database.prepare(sql);
   return stmt.all(...(params || [])) as T[];
@@ -71,7 +71,7 @@ export function query<T>(sql: string, params?: unknown[]): T[] {
 /**
  * Execute a query and return a single row or null
  */
-export function queryOne<T>(sql: string, params?: unknown[]): T | null {
+export function queryOne<T>(sql: string, params?: BindValue[]): T | null {
   const database = getDb();
   const stmt = database.prepare(sql);
   const row = stmt.get(...(params || []));
@@ -82,7 +82,7 @@ export function queryOne<T>(sql: string, params?: unknown[]): T | null {
  * Execute a query that doesn't return rows (INSERT, UPDATE, DELETE)
  * Returns the number of affected rows
  */
-export function execute(sql: string, params?: unknown[]): number {
+export function execute(sql: string, params?: BindValue[]): number {
   const database = getDb();
   const stmt = database.prepare(sql);
   stmt.run(...(params || []));
