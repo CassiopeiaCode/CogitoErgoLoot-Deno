@@ -210,11 +210,12 @@ export function deleteRedemptionCode(code: string): boolean {
 
 /**
  * Get today's completion count for a user
+ * Uses China timezone (UTC+8) for date calculation
  */
 export function getDailyCompletionCount(userId: string): number {
   const result = queryOne<{ completion_count: number }>(
     `SELECT completion_count FROM daily_completions
-     WHERE user_id = ? AND completion_date = date('now')`,
+     WHERE user_id = ? AND completion_date = date('now', '+8 hours')`,
     [userId]
   );
   return result?.completion_count ?? 0;
@@ -222,20 +223,21 @@ export function getDailyCompletionCount(userId: string): number {
 
 /**
  * Increment the daily completion count for a user
+ * Uses China timezone (UTC+8) for date calculation
  */
 export function incrementDailyCompletion(userId: string): number {
   const db = getDb();
   
   db.prepare(`
     INSERT INTO daily_completions (user_id, completion_date, completion_count)
-    VALUES (?, date('now'), 1)
+    VALUES (?, date('now', '+8 hours'), 1)
     ON CONFLICT (user_id, completion_date) DO UPDATE SET
       completion_count = completion_count + 1
   `).run(userId);
   
   const result = queryOne<{ completion_count: number }>(
     `SELECT completion_count FROM daily_completions
-     WHERE user_id = ? AND completion_date = date('now')`,
+     WHERE user_id = ? AND completion_date = date('now', '+8 hours')`,
     [userId]
   );
   
@@ -274,10 +276,11 @@ export function getDailyCompletionHistory(
 
 /**
  * Reset daily completion count for a user (for testing purposes)
+ * Uses China timezone (UTC+8) for date calculation
  */
 export function resetDailyCompletion(userId: string): void {
   execute(
-    `DELETE FROM daily_completions WHERE user_id = ? AND completion_date = date('now')`,
+    `DELETE FROM daily_completions WHERE user_id = ? AND completion_date = date('now', '+8 hours')`,
     [userId]
   );
 }
@@ -464,6 +467,25 @@ export function getUserRecentPuzzleIds(userId: string, days: number = 3): string
     `SELECT DISTINCT puzzle_id FROM submission_records
      WHERE user_id = ? AND submitted_at >= datetime('now', '-' || ? || ' days')`,
     [userId, days]
+  );
+  return results.map(r => r.puzzle_id);
+}
+
+/**
+ * Get the most recent N distinct puzzle IDs that a user has submitted
+ * Ordered by most recent submission first
+ */
+export function getUserRecentSubmittedPuzzleIds(userId: string, limit: number): string[] {
+  const results = query<{ puzzle_id: string }>(
+    `SELECT puzzle_id FROM (
+       SELECT puzzle_id, MAX(submitted_at) as last_submitted
+       FROM submission_records
+       WHERE user_id = ?
+       GROUP BY puzzle_id
+       ORDER BY last_submitted DESC
+       LIMIT ?
+     )`,
+    [userId, limit]
   );
   return results.map(r => r.puzzle_id);
 }

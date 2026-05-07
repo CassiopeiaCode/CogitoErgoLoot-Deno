@@ -1,12 +1,17 @@
+import { useState, useCallback } from 'react'
 import { cn, getArcCellClass } from '@/lib/utils'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Copy, RotateCcw, Maximize2, Minimize2 } from 'lucide-react'
+import type { PaintMode } from '@/components/ColorPalette'
 
 interface GridEditorProps {
   grid: number[][]
   selectedColor: number
+  paintMode: PaintMode
   onCellClick: (row: number, col: number) => void
+  onCellSmear: (row: number, col: number) => void
   onGridChange: (grid: number[][]) => void
   cellSize?: number
   maxSize?: number
@@ -27,13 +32,17 @@ interface GridEditorProps {
 export function GridEditor({
   grid,
   selectedColor,
+  paintMode,
   onCellClick,
+  onCellSmear,
   onGridChange,
   cellSize = 24,
   maxSize = 30,
   testInput,
   hints,
 }: GridEditorProps) {
+  const colorBlindMode = useSettingsStore((state) => state.colorBlindMode)
+  const [isSmearing, setIsSmearing] = useState(false)
   const rows = grid.length
   const cols = grid[0]?.length || 1
 
@@ -98,6 +107,34 @@ export function GridEditor({
     }
   }
 
+  // Handle mouse down on cell
+  const handleMouseDown = useCallback((row: number, col: number, e: React.MouseEvent) => {
+    e.preventDefault()
+    if (paintMode === 'smear') {
+      setIsSmearing(true)
+      onCellSmear(row, col)
+    } else {
+      onCellClick(row, col)
+    }
+  }, [paintMode, onCellClick, onCellSmear])
+
+  // Handle mouse enter on cell (for smearing)
+  const handleMouseEnter = useCallback((row: number, col: number) => {
+    if (isSmearing && paintMode === 'smear') {
+      onCellSmear(row, col)
+    }
+  }, [isSmearing, paintMode, onCellSmear])
+
+  // Handle mouse up (stop smearing)
+  const handleMouseUp = useCallback(() => {
+    setIsSmearing(false)
+  }, [])
+
+  // Handle mouse leave from grid (stop smearing)
+  const handleMouseLeave = useCallback(() => {
+    setIsSmearing(false)
+  }, [])
+
   return (
     <div className="flex flex-col gap-4">
       {/* Dimension Controls */}
@@ -160,27 +197,39 @@ export function GridEditor({
 
       {/* Editable Grid */}
       <div
-        className="inline-grid gap-[1px] bg-white/10 rounded-lg overflow-hidden cursor-pointer shadow-lg ring-2 ring-purple-500/30"
+        className="inline-grid gap-[1px] bg-white/10 rounded-lg overflow-hidden cursor-pointer shadow-lg ring-2 ring-purple-500/30 select-none"
         style={{
           gridTemplateColumns: `repeat(${cols}, ${cellSize}px)`,
           gridTemplateRows: `repeat(${rows}, ${cellSize}px)`,
         }}
+        onMouseUp={handleMouseUp}
+        onMouseLeave={handleMouseLeave}
       >
         {grid.map((row, rowIndex) =>
           row.map((cell, colIndex) => (
             <div
               key={`${rowIndex}-${colIndex}`}
               className={cn(
-                'transition-all duration-100 hover:brightness-125 hover:scale-105 active:scale-95',
+                'transition-all duration-100 hover:brightness-125 hover:scale-105 active:scale-95 flex items-center justify-center',
                 getArcCellClass(cell)
               )}
               style={{
                 width: cellSize,
                 height: cellSize,
               }}
-              onClick={() => onCellClick(rowIndex, colIndex)}
-              title={`点击设置颜色 ${selectedColor}`}
-            />
+              onMouseDown={(e) => handleMouseDown(rowIndex, colIndex, e)}
+              onMouseEnter={() => handleMouseEnter(rowIndex, colIndex)}
+              title={paintMode === 'smear' ? `按住拖动涂抹颜色 ${selectedColor}` : `点击设置颜色 ${selectedColor}`}
+            >
+              {colorBlindMode && (
+                <span 
+                  className="text-xs font-bold drop-shadow-md pointer-events-none text-gray-800"
+                  style={{ fontSize: Math.max(cellSize * 0.5, 10) }}
+                >
+                  {cell}
+                </span>
+              )}
+            </div>
           ))
         )}
       </div>

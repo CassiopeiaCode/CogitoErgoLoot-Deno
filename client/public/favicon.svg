@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#3b82f6"/>
+      <stop offset="100%" style="stop-color:#8b5cf6"/>
+    </linearGradient>
+  </defs>
+  <!-- Background -->
+  <rect width="32" height="32" rx="6" fill="url(#bg)"/>
+  <!-- Puzzle grid pattern -->
+  <g fill="rgba(255,255,255,0.9)">
+    <!-- 3x3 grid cells -->
+    <rect x="5" y="5" width="6" height="6" rx="1"/>
+    <rect x="13" y="5" width="6" height="6" rx="1"/>
+    <rect x="21" y="5" width="6" height="6" rx="1"/>
+    <rect x="5" y="13" width="6" height="6" rx="1"/>
+    <rect x="13" y="13" width="6" height="6" rx="1" fill="rgba(255,255,255,0.4)"/>
+    <rect x="21" y="13" width="6" height="6" rx="1"/>
+    <rect x="5" y="21" width="6" height="6" rx="1"/>
+    <rect x="13" y="21" width="6" height="6" rx="1"/>
+    <rect x="21" y="21" width="6" height="6" rx="1"/>
+  </g>
+  <!-- Question mark in center -->
+  <text x="16" y="20" font-family="Arial, sans-serif" font-size="8" font-weight="bold" fill="#8b5cf6" text-anchor="middle">?</text>
+</svg>

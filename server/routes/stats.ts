@@ -2,11 +2,13 @@
  * Stats Routes
  * 
  * Provides puzzle statistics endpoints.
+ * Note: Endpoints that expose puzzle IDs are admin-only to prevent cheating.
  */
 
 import { Router, Context, RouterContext } from "../deps.ts";
 import type { AuthState } from "../middleware/auth.ts";
 import { requireAuth } from "../middleware/auth.ts";
+import { requireAdmin, type AdminAuthState } from "../middleware/admin_auth.ts";
 import {
   getPuzzleStats,
   getAllPuzzleStats,
@@ -15,11 +17,11 @@ import {
   getPuzzleStatsSummary,
 } from "../db/queries.ts";
 
-const router = new Router<AuthState>();
+const router = new Router<AuthState & AdminAuthState>();
 
 /**
  * GET /api/stats/summary
- * Get overall statistics summary
+ * Get overall statistics summary (public - no puzzle IDs exposed)
  */
 router.get("/summary", (ctx: Context<AuthState>) => {
   const summary = getPuzzleStatsSummary();
@@ -36,9 +38,9 @@ router.get("/summary", (ctx: Context<AuthState>) => {
 
 /**
  * GET /api/stats/puzzle/:id
- * Get statistics for a specific puzzle
+ * Get statistics for a specific puzzle (admin only - exposes puzzle ID)
  */
-router.get("/puzzle/:id", (ctx: RouterContext<"/puzzle/:id", { id: string }, AuthState>) => {
+router.get("/puzzle/:id", requireAdmin(), (ctx: RouterContext<"/puzzle/:id", { id: string }, AuthState & AdminAuthState>) => {
   const puzzleId = ctx.params.id;
   
   if (!puzzleId) {
@@ -73,9 +75,9 @@ router.get("/puzzle/:id", (ctx: RouterContext<"/puzzle/:id", { id: string }, Aut
 
 /**
  * GET /api/stats/hardest
- * Get the hardest puzzles (lowest success rate)
+ * Get the hardest puzzles (admin only - exposes puzzle IDs)
  */
-router.get("/hardest", (ctx: Context<AuthState>) => {
+router.get("/hardest", requireAdmin(), (ctx: Context<AuthState & AdminAuthState>) => {
   const limit = parseInt(ctx.request.url.searchParams.get("limit") || "10");
   const minSubmits = parseInt(ctx.request.url.searchParams.get("minSubmits") || "5");
   
@@ -95,9 +97,9 @@ router.get("/hardest", (ctx: Context<AuthState>) => {
 
 /**
  * GET /api/stats/easiest
- * Get the easiest puzzles (highest success rate)
+ * Get the easiest puzzles (admin only - exposes puzzle IDs)
  */
-router.get("/easiest", (ctx: Context<AuthState>) => {
+router.get("/easiest", requireAdmin(), (ctx: Context<AuthState & AdminAuthState>) => {
   const limit = parseInt(ctx.request.url.searchParams.get("limit") || "10");
   const minSubmits = parseInt(ctx.request.url.searchParams.get("minSubmits") || "5");
   
@@ -117,9 +119,9 @@ router.get("/easiest", (ctx: Context<AuthState>) => {
 
 /**
  * GET /api/stats/all
- * Get all puzzle statistics (requires auth)
+ * Get all puzzle statistics (admin only - exposes puzzle IDs)
  */
-router.get("/all", requireAuth, (ctx: Context<AuthState>) => {
+router.get("/all", requireAdmin(), (ctx: Context<AuthState & AdminAuthState>) => {
   const limit = parseInt(ctx.request.url.searchParams.get("limit") || "100");
   
   const puzzles = getAllPuzzleStats(limit);

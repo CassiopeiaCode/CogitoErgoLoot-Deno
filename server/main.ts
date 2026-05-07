@@ -198,8 +198,12 @@ if (serveStatic) {
 
 // Start server
 const port = parseInt(Deno.env.get("PORT") || "8000");
-console.log(`🧩 图形解谜服务器启动于 http://localhost:${port}`);
+const hostname = Deno.env.get("HOST") || "0.0.0.0";
+console.log(`🧩 Cogito Ergo Loot 服务器启动于 http://${hostname}:${port}`);
 console.log(`   OAuth 已配置: ${isOAuthConfigured()}`);
 console.log(`   运行环境: ${Deno.env.get("DENO_ENV") || "development"}`);
+if (serveStatic) {
+  console.log(`   静态文件: ${staticPath}`);
+}
 
-await app.listen({ port });
+await app.listen({ port, hostname });

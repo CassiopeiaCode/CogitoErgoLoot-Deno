@@ -17,6 +17,9 @@ import {
 // Default reward points for solving a puzzle
 const DEFAULT_PUZZLE_REWARD = 10;
 
+// Maximum points a user can hold
+const MAX_POINTS_BALANCE = 100;
+
 /**
  * Get puzzle reward points from environment or use default
  */
@@ -32,6 +35,13 @@ export function getPuzzleRewardPoints(): number {
 }
 
 /**
+ * Get maximum points balance
+ */
+export function getMaxPointsBalance(): number {
+  return MAX_POINTS_BALANCE;
+}
+
+/**
  * Get user's current point balance
  */
 export function getBalance(userId: string): number {
@@ -44,6 +54,13 @@ export function getBalance(userId: string): number {
  */
 export function getPointsInfo(userId: string): UserPoints {
   return ensureUserPoints(userId);
+}
+
+/**
+ * Check if user has reached the points cap
+ */
+export function hasReachedPointsCap(userId: string): boolean {
+  return getBalance(userId) >= MAX_POINTS_BALANCE;
 }
 
 /**

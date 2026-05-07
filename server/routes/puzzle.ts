@@ -22,13 +22,14 @@ import {
   canStartNewPuzzle,
   getDailyLimit,
 } from "../services/daily_limit_service.ts";
-import { awardPuzzleReward, getPuzzleRewardPoints } from "../services/points_service.ts";
+import { awardPuzzleReward, getPuzzleRewardPoints, hasReachedPointsCap, getMaxPointsBalance } from "../services/points_service.ts";
 import { 
   recordPuzzleSubmit, 
   recordPuzzleSuccess,
-  getUserRecentPuzzleIds,
+  getUserRecentSubmittedPuzzleIds,
   createSubmissionRecord,
 } from "../db/queries.ts";
+import { loadPuzzles } from "../services/puzzle_service.ts";
 import { hasValidPow, PowError } from "../services/pow_service.ts";
 
 const router = new Router<AuthState>();
@@ -39,7 +40,8 @@ const PUZZLE_DATA_DIR = Deno.env.get("PUZZLE_DATA_DIR") || "./ARC-AGI-2/data/tra
 // In-memory storage for active puzzle sessions per user
 // Maps userId -> { puzzleId, remainingAttempts, colorPermutation }
 interface UserPuzzleSession {
-  puzzleId: string;
+  sessionId: string;  // Random session ID sent to frontend (hides real puzzle ID)
+  puzzleId: string;   // Real ARC-AGI puzzle ID (kept secret)
   remainingAttempts: number;
   colorPermutation: number[];
   transformedPuzzle: TransformedPuzzle;
@@ -49,6 +51,15 @@ interface UserPuzzleSession {
 const userSessions = new Map<string, UserPuzzleSession>();
 
 /**
+ * Generates a random session ID to hide the real puzzle ID from frontend
+ */
+function generateSessionId(): string {
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+/**
  * GET /api/puzzle/new
  * Loads a new random puzzle with color permutation applied
  * 
@@ -56,6 +67,28 @@ const userSessions = new Map<string, UserPuzzleSession>();
  */
 router.get("/new", requireAuth, async (ctx: Context<AuthState>) => {
   const userId = ctx.state.user!.id;
+  
+  // Check PoW validation first
+  if (!hasValidPow(userId)) {
+    ctx.response.status = 403;
+    ctx.response.body = {
+      error: "需要完成人机验证",
+      message: "请先完成人机验证后再获取新题目。",
+      code: "POW_REQUIRED",
+    };
+    return;
+  }
+  
+  // Check points cap
+  if (hasReachedPointsCap(userId)) {
+    ctx.response.status = 403;
+    ctx.response.body = {
+      error: "积分已达上限",
+      message: `你的积分已达到 ${getMaxPointsBalance()} 上限，请先在礼品商店消费后再继续游戏。`,
+      code: "POINTS_CAP_REACHED",
+    };
+    return;
+  }
   
   // Check daily limit
   const canStart = canStartNewPuzzle(userId);
@@ -70,15 +103,24 @@ router.get("/new", requireAuth, async (ctx: Context<AuthState>) => {
   }
   
   try {
-    // Get puzzle IDs that user has submitted in the last 3 days
-    const recentPuzzleIds = getUserRecentPuzzleIds(userId, 3);
+    // Get total puzzle count to calculate exclusion limit
+    const allPuzzleIds = await loadPuzzles(PUZZLE_DATA_DIR);
+    const totalPuzzleCount = allPuzzleIds.length;
+    
+    // Exclude the most recent (totalPuzzleCount / 3) puzzles the user has submitted
+    const excludeLimit = Math.floor(totalPuzzleCount / 3);
+    const recentPuzzleIds = getUserRecentSubmittedPuzzleIds(userId, excludeLimit);
     
     // Load a random puzzle excluding recently submitted ones
     const puzzle: TransformedPuzzle = await loadRandomPuzzle(PUZZLE_DATA_DIR, recentPuzzleIds);
     
+    // Generate a random session ID to hide the real puzzle ID
+    const sessionId = generateSessionId();
+    
     // Store session for this user
     userSessions.set(userId, {
-      puzzleId: puzzle.id,
+      sessionId,
+      puzzleId: puzzle.id,  // Real ID kept secret on server
       remainingAttempts: 2, // Requirement 5.1: Set remaining attempts to 2
       colorPermutation: puzzle.colorPermutation,
       transformedPuzzle: puzzle,
@@ -90,10 +132,9 @@ router.get("/new", requireAuth, async (ctx: Context<AuthState>) => {
     
     ctx.response.body = {
       puzzle: {
-        id: puzzle.id,
+        id: sessionId,  // Send session ID instead of real puzzle ID
         train: puzzle.train,
         testInput: puzzle.testInput,
-        colorPermutation: puzzle.colorPermutation,
         hints: puzzle.hints,
       },
       remainingAttempts: 2,
@@ -316,11 +357,12 @@ router.post("/submit", requireAuth, async (ctx: Context<AuthState>) => {
 /**
  * GET /api/puzzle/answer/:id
  * Gets the correct answer for a puzzle (only available after failure)
+ * Note: This endpoint uses session ID, not real puzzle ID
  */
 router.get("/answer/:id", requireAuth, (ctx: RouterContext<"/answer/:id", { id: string }, AuthState>) => {
-  const puzzleId = ctx.params.id;
+  const sessionId = ctx.params.id;
   
-  if (!puzzleId) {
+  if (!sessionId) {
     ctx.response.status = 400;
     ctx.response.body = {
       error: "缺少谜题 ID",
@@ -337,7 +379,7 @@ router.get("/answer/:id", requireAuth, (ctx: RouterContext<"/answer/:id", { id: 
   // Only allow viewing answer if:
   // 1. User has no active session (puzzle was completed/failed)
   // 2. Or user's session is for a different puzzle
-  if (session && session.puzzleId === puzzleId && session.remainingAttempts > 0) {
+  if (session && session.sessionId === sessionId && session.remainingAttempts > 0) {
     ctx.response.status = 403;
     ctx.response.body = {
       error: "答案不可用",
@@ -347,21 +389,14 @@ router.get("/answer/:id", requireAuth, (ctx: RouterContext<"/answer/:id", { id: 
     return;
   }
   
-  const answer = getTransformedAnswer(puzzleId);
-  
-  if (!answer) {
-    ctx.response.status = 404;
-    ctx.response.body = {
-      error: "答案未找到",
-      message: "此谜题的答案不可用。",
-      code: "ANSWER_NOT_FOUND",
-    };
-    return;
-  }
-  
+  // Since session is cleared after completion/failure, we can't get the answer here
+  // The answer is already returned in the submit response when user fails
+  // This endpoint is kept for backward compatibility but will return not found
+  ctx.response.status = 404;
   ctx.response.body = {
-    puzzleId,
-    answer,
+    error: "答案未找到",
+    message: "此谜题的答案不可用。答案已在提交失败时返回。",
+    code: "ANSWER_NOT_FOUND",
   };
 });
 
@@ -385,7 +420,7 @@ router.get("/status", requireAuth, (ctx: Context<AuthState>) => {
   
   ctx.response.body = {
     hasActivePuzzle: true,
-    puzzleId: session.puzzleId,
+    puzzleId: session.sessionId,  // Send session ID instead of real puzzle ID
     remainingAttempts: session.remainingAttempts,
     startedAt: session.startedAt,
     dailyRemaining,

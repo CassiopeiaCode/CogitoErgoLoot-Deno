@@ -10,7 +10,8 @@ import { useAuthStore } from '@/stores/authStore'
 import { usePowStore } from '@/stores/powStore'
 import { Button } from '@/components/ui/button'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Puzzle, Gift, Package, PlusCircle, Settings, LogOut } from 'lucide-react'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Puzzle, Gift, Package, PlusCircle, Settings, LogOut, Sparkles } from 'lucide-react'
 
 type Page = 'game' | 'shop' | 'my-gifts' | 'create' | 'admin'
 
@@ -68,7 +69,7 @@ function parseUrl(): { page: Page; projectId?: string } {
 function App() {
   const [currentPage, setCurrentPage] = useState<Page>(() => parseUrl().page)
   const [selectedProjectId, setSelectedProjectId] = useState<string | undefined>(() => parseUrl().projectId)
-  const { isAuthenticated, user, checkAuth, logout } = useAuthStore()
+  const { isAuthenticated, isLoading, user, checkAuth, login, logout } = useAuthStore()
   const { startPowTimer, stopPowTimer } = usePowStore()
   
   // Check auth on app mount (only once)
@@ -129,6 +130,54 @@ function App() {
           </Button>
         </div>
         <AdminPage />
+        <Toaster position="top-right" richColors closeButton />
+      </>
+    )
+  }
+  
+  // Loading state
+  if (isLoading) {
+    return (
+      <>
+        <div className="min-h-screen flex items-center justify-center">
+          <div className="text-center">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full border-4 border-blue-500/30 border-t-blue-500 animate-spin" />
+            <p className="text-muted-foreground">加载中...</p>
+          </div>
+        </div>
+        <Toaster position="top-right" richColors closeButton />
+      </>
+    )
+  }
+  
+  // Not authenticated - show login page
+  if (!isAuthenticated) {
+    return (
+      <>
+        <div className="min-h-screen flex items-center justify-center p-8">
+          <Card className="w-full max-w-md glass border-white/10 card-hover">
+            <CardHeader className="text-center pb-2">
+              <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mb-4 glow-primary">
+                <Sparkles className="w-8 h-8 text-white" />
+              </div>
+              <CardTitle className="text-3xl font-bold text-gradient">Cogito Ergo Loot</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-col items-center gap-6 pt-4">
+              <p className="text-muted-foreground text-center leading-relaxed">
+                我思故我得 - 一款考验解密能力的益智游戏
+                <br />
+                使用 linux.do 账号登录开始挑战！
+              </p>
+              <Button 
+                size="lg" 
+                onClick={login}
+                className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 transition-all btn-shine"
+              >
+                使用 linux.do 登录
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
         <Toaster position="top-right" richColors closeButton />
       </>
     )
@@ -215,7 +264,7 @@ function App() {
         
         {/* Page Content */}
         <main className={`${isAuthenticated ? 'p-6 md:p-8' : ''} animate-fade-in`}>
-          <div className="max-w-6xl mx-auto">
+          <div className={currentPage === 'game' ? 'flex flex-col items-center justify-center' : 'max-w-6xl mx-auto'}>
             {currentPage === 'game' && <GamePage />}
             {currentPage === 'shop' && (
               <GiftShop 

@@ -11,7 +11,6 @@ export interface TrainingPair {
 
 export interface TransformedPuzzle {
   id: string
-  colorPermutation: number[]
   train: TrainingPair[]
   testInput: number[][]
   hints?: {
@@ -20,7 +19,7 @@ export interface TransformedPuzzle {
   }
 }
 
-export type GameStatus = 'idle' | 'loading' | 'playing' | 'success' | 'failed' | 'limit_reached'
+export type GameStatus = 'idle' | 'loading' | 'playing' | 'success' | 'failed' | 'limit_reached' | 'points_cap_reached'
 
 interface GameState {
   // Puzzle state
@@ -61,6 +60,9 @@ interface GameState {
   
   // Cell click handler
   handleCellClick: (row: number, col: number) => void
+  
+  // Cell smear handler (for smear mode)
+  handleCellSmear: (row: number, col: number) => void
   
   // Resize answer grid
   resizeAnswerGrid: (width: number, height: number) => void
@@ -138,7 +140,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   currentPuzzle: null,
   answerGrid: initialAnswerGrid(),
   selectedColor: 0,
-  paintMode: 'paint',
+  paintMode: 'tap',
   gameStatus: 'idle',
   remainingAttempts: 2,
   dailyRemaining: 5,
@@ -167,7 +169,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   /**
    * Handle cell click in answer grid
    * Requirement 4.3: Allow clicking cells to change colors
-   * Supports paint mode (single cell) and fill mode (flood fill)
+   * Supports tap mode (single cell) and fill mode (flood fill)
    */
   handleCellClick: (row, col) => {
     const { answerGrid, selectedColor, paintMode } = get()
@@ -177,7 +179,23 @@ export const useGameStore = create<GameState>((set, get) => ({
       const newGrid = floodFill(answerGrid, row, col, selectedColor)
       set({ answerGrid: newGrid })
     } else {
-      // Paint mode (single cell)
+      // Tap mode (single cell)
+      const newGrid = answerGrid.map((r, ri) =>
+        r.map((c, ci) => (ri === row && ci === col ? selectedColor : c))
+      )
+      set({ answerGrid: newGrid })
+    }
+  },
+  
+  /**
+   * Handle cell smear in answer grid (for smear mode)
+   * Paints a single cell without any flood fill logic
+   */
+  handleCellSmear: (row, col) => {
+    const { answerGrid, selectedColor } = get()
+    
+    // Only update if the cell color is different
+    if (answerGrid[row][col] !== selectedColor) {
       const newGrid = answerGrid.map((r, ri) =>
         r.map((c, ci) => (ri === row && ci === col ? selectedColor : c))
       )
@@ -254,10 +272,16 @@ export const useGameStore = create<GameState>((set, get) => ({
       })
     } catch (err) {
       const message = err instanceof Error ? err.message : '加载谜题失败'
+      let status: GameStatus = 'idle'
+      if (message.toLowerCase().includes('limit')) {
+        status = 'limit_reached'
+      } else if (message.includes('积分已达上限') || message.toLowerCase().includes('points_cap')) {
+        status = 'points_cap_reached'
+      }
       set({ 
         isLoading: false, 
         error: message,
-        gameStatus: message.toLowerCase().includes('limit') ? 'limit_reached' : 'idle'
+        gameStatus: status
       })
     }
   },
@@ -279,8 +303,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     try {
       const response = await puzzleApi.submitAnswer(
         currentPuzzle.id,
-        answerGrid,
-        currentPuzzle.colorPermutation
+        answerGrid
       )
       
       set({ remainingAttempts: response.remainingAttempts })
@@ -364,7 +387,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     currentPuzzle: null,
     answerGrid: initialAnswerGrid(),
     selectedColor: 0,
-    paintMode: 'paint',
+    paintMode: 'tap',
     gameStatus: 'idle',
     remainingAttempts: 2,
     pointsAwarded: null,

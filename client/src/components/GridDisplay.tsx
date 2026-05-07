@@ -1,4 +1,5 @@
 import { cn, getArcCellClass } from '@/lib/utils'
+import { useSettingsStore } from '@/stores/settingsStore'
 
 interface GridDisplayProps {
   grid: number[][]
@@ -13,6 +14,8 @@ interface GridDisplayProps {
  * Requirements: 3.1, 3.2, 3.3, 3.4, 3.5
  */
 export function GridDisplay({ grid, label, cellSize = 24 }: GridDisplayProps) {
+  const colorBlindMode = useSettingsStore((state) => state.colorBlindMode)
+
   if (!grid || grid.length === 0) {
     return (
       <div className="flex items-center justify-center p-4 text-muted-foreground">
@@ -46,7 +49,7 @@ export function GridDisplay({ grid, label, cellSize = 24 }: GridDisplayProps) {
             <div
               key={`${rowIndex}-${colIndex}`}
               className={cn(
-                'transition-all duration-150 hover:brightness-110',
+                'transition-all duration-150 hover:brightness-110 flex items-center justify-center',
                 getArcCellClass(cell)
               )}
               style={{
@@ -54,7 +57,19 @@ export function GridDisplay({ grid, label, cellSize = 24 }: GridDisplayProps) {
                 height: cellSize,
               }}
               title={`(${rowIndex}, ${colIndex}): ${cell}`}
-            />
+            >
+              {colorBlindMode && (
+                <span 
+                  className={cn(
+                    'text-xs font-bold drop-shadow-md',
+                    cell === 0 ? 'text-white/90' : 'text-gray-800'
+                  )}
+                  style={{ fontSize: Math.max(cellSize * 0.5, 10) }}
+                >
+                  {cell}
+                </span>
+              )}
+            </div>
           ))
         )}
       </div>

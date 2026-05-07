@@ -1,4 +1,3 @@
-import { useState, useEffect } from 'react'
 import { usePowStore } from '@/stores/powStore'
 import { Shield, ShieldAlert, Loader2 } from 'lucide-react'
 import {
@@ -13,34 +12,7 @@ import {
  * Shows the current PoW verification status
  */
 export function PowIndicator() {
-  const { hasValidPow, powExpiresAt, isWorking } = usePowStore()
-  const [remainingTime, setRemainingTime] = useState<string | null>(null)
-  
-  // Update remaining time every second
-  useEffect(() => {
-    const updateTime = () => {
-      if (!powExpiresAt) {
-        setRemainingTime(null)
-        return
-      }
-      const remaining = powExpiresAt - Date.now()
-      if (remaining <= 0) {
-        setRemainingTime(null)
-        return
-      }
-      const minutes = Math.floor(remaining / 60000)
-      const seconds = Math.floor((remaining % 60000) / 1000)
-      setRemainingTime(`${minutes}:${seconds.toString().padStart(2, '0')}`)
-    }
-    
-    // Initial update
-    updateTime()
-    
-    // Update every second
-    const timer = setInterval(updateTime, 1000)
-    
-    return () => clearInterval(timer)
-  }, [powExpiresAt])
+  const { hasValidPow, isWorking } = usePowStore()
   
   if (isWorking) {
     return (
@@ -67,14 +39,11 @@ export function PowIndicator() {
           <TooltipTrigger asChild>
             <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-green-500/10 border border-green-500/30">
               <Shield className="h-3.5 w-3.5 text-green-400" />
-              {remainingTime && (
-                <span className="text-xs text-green-400 font-mono">{remainingTime}</span>
-              )}
+              <span className="text-xs text-green-400">已验证</span>
             </div>
           </TooltipTrigger>
           <TooltipContent className="glass border-white/10">
             <p>人机验证有效</p>
-            {remainingTime && <p className="text-xs text-muted-foreground">剩余 {remainingTime}</p>}
           </TooltipContent>
         </Tooltip>
       </TooltipProvider>

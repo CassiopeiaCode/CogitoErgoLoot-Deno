@@ -33,10 +33,15 @@ router.get("/login", async (ctx: Context<AuthState>) => {
   
   const { url, state } = getAuthorizationUrl();
   
+  // 在反向代理后面时，使用 TRUST_PROXY 环境变量
+  const isProduction = Deno.env.get("DENO_ENV") === "production";
+  const trustProxy = Deno.env.get("TRUST_PROXY") === "true";
+  const useSecureCookie = isProduction && !trustProxy;
+  
   // Store state in cookie for validation
   await ctx.cookies.set("oauth_state", state, {
     httpOnly: true,
-    secure: Deno.env.get("DENO_ENV") === "production",
+    secure: useSecureCookie,
     sameSite: "lax",
     maxAge: 600, // 10 minutes
     path: "/",

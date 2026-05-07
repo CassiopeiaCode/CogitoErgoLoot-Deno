@@ -490,12 +490,11 @@ export const puzzleApi = {
    */
   submitAnswer: async (
     puzzleId: string,
-    answer: number[][],
-    colorPermutation: number[]
+    answer: number[][]
   ): Promise<SubmitAnswerResponse> => {
     return fetchApi<SubmitAnswerResponse>('/puzzle/submit', {
       method: 'POST',
-      body: JSON.stringify({ puzzleId, answer, colorPermutation }),
+      body: JSON.stringify({ puzzleId, answer }),
     })
   },
   

@@ -6,7 +6,7 @@ import { GridEditor } from '@/components/GridEditor'
 import { ColorPalette } from '@/components/ColorPalette'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Dialog,
@@ -41,6 +41,7 @@ export function GamePage() {
     setSelectedColor,
     setPaintMode,
     handleCellClick,
+    handleCellSmear,
     loadNewPuzzle,
     submitAnswer,
     resetGame,
@@ -51,7 +52,6 @@ export function GamePage() {
   const { 
     isAuthenticated, 
     isLoading: authLoading,
-    login,
   } = useAuthStore()
 
   // Fetch daily remaining when authenticated
@@ -61,13 +61,33 @@ export function GamePage() {
     }
   }, [isAuthenticated, fetchDailyRemaining])
 
+  // 数字键选色功能
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // 只在游戏进行中响应
+      if (gameStatus !== 'playing') return
+      
+      // 忽略输入框中的按键
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      
+      // 数字键 0-9 选择颜色
+      const key = e.key
+      if (key >= '0' && key <= '9') {
+        setSelectedColor(parseInt(key))
+      }
+    }
+    
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [gameStatus, setSelectedColor])
+
   // Handle next puzzle
   const handleNextPuzzle = () => {
     resetGame()
     loadNewPuzzle()
   }
 
-  // Loading state
+  // Loading state (should not happen as App handles auth loading)
   if (authLoading) {
     return (
       <div className="min-h-screen p-8">
@@ -83,40 +103,10 @@ export function GamePage() {
     )
   }
 
-  // Not authenticated - show login
-  if (!isAuthenticated) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-8">
-        <Card className="w-full max-w-md glass border-white/10 card-hover">
-          <CardHeader className="text-center pb-2">
-            <div className="mx-auto w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center mb-4 glow-primary">
-              <Sparkles className="w-8 h-8 text-white" />
-            </div>
-            <CardTitle className="text-3xl font-bold text-gradient">Cogito Ergo Loot</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center gap-6 pt-4">
-            <p className="text-muted-foreground text-center leading-relaxed">
-              我思故我得 - 一款考验模式识别能力的益智游戏
-              <br />
-              使用 linux.do 账号登录开始挑战！
-            </p>
-            <Button 
-              size="lg" 
-              onClick={login}
-              className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 transition-all btn-shine"
-            >
-              使用 linux.do 登录
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    )
-  }
-
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-8 animate-fade-in w-full">
       {/* Header */}
-      <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <header className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-6xl mx-auto">
         <div>
           <h1 className="text-3xl sm:text-4xl font-bold flex items-center gap-3">
             <span className="text-gradient">Cogito Ergo Loot</span>
@@ -203,17 +193,38 @@ export function GamePage() {
         </Card>
       )}
 
+      {gameStatus === 'points_cap_reached' && (
+        <Card className="max-w-md mx-auto glass border-white/10">
+          <CardContent className="flex flex-col items-center gap-4 py-12">
+            <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-yellow-500 to-amber-600 flex items-center justify-center glow-warning">
+              <Sparkles className="w-10 h-10 text-white" />
+            </div>
+            <p className="text-xl font-semibold">积分已达上限</p>
+            <p className="text-muted-foreground text-center">
+              你的积分已达到 100 上限，请先在礼品商店消费后再继续游戏！
+            </p>
+            <Button 
+              variant="outline"
+              onClick={() => window.location.href = '/gifts'}
+              className="border-yellow-500/30 text-yellow-400 hover:bg-yellow-500/10"
+            >
+              前往礼品商店
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {gameStatus === 'playing' && currentPuzzle && (
         <div className="space-y-8">
           {/* Training Examples Section */}
           <section className="space-y-4">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 max-w-6xl mx-auto w-full">
               <div className="w-8 h-8 rounded-lg bg-blue-500/20 flex items-center justify-center">
                 <Sparkles className="w-4 h-4 text-blue-400" />
               </div>
               <h2 className="text-xl font-semibold">示例</h2>
             </div>
-            <div className="flex flex-wrap gap-6">
+            <div className="flex flex-wrap gap-6 justify-center">
               {currentPuzzle.train.map((pair, index) => (
                 <Card key={index} className="glass border-white/10 p-4 card-hover">
                   <div className="flex gap-4 items-center">
@@ -232,13 +243,13 @@ export function GamePage() {
 
           {/* Test Section */}
           <section className="space-y-4">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 max-w-6xl mx-auto w-full">
               <div className="w-8 h-8 rounded-lg bg-purple-500/20 flex items-center justify-center">
                 <Target className="w-4 h-4 text-purple-400" />
               </div>
               <h2 className="text-xl font-semibold">测试</h2>
             </div>
-            <div className="flex flex-wrap gap-6 items-start">
+            <div className="flex flex-wrap gap-6 items-start justify-center">
               <Card className="glass border-white/10 p-4">
                 <GridDisplay grid={currentPuzzle.testInput} label="测试输入" />
               </Card>
@@ -253,7 +264,9 @@ export function GamePage() {
                   <GridEditor
                     grid={answerGrid}
                     selectedColor={selectedColor}
+                    paintMode={paintMode}
                     onCellClick={handleCellClick}
+                    onCellSmear={handleCellSmear}
                     onGridChange={setAnswerGrid}
                     testInput={currentPuzzle.testInput}
                     hints={currentPuzzle.hints}
@@ -264,7 +277,7 @@ export function GamePage() {
           </section>
 
           {/* Color Palette Section */}
-          <section className="space-y-4">
+          <section className="space-y-4 max-w-6xl mx-auto w-full">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
                 <Palette className="w-4 h-4 text-green-400" />
@@ -282,7 +295,7 @@ export function GamePage() {
           </section>
 
           {/* Actions */}
-          <section className="flex gap-3 pt-4">
+          <section className="flex gap-3 pt-4 max-w-6xl mx-auto w-full">
             <Button 
               onClick={submitAnswer}
               disabled={isSubmitting}
@@ -307,7 +320,7 @@ export function GamePage() {
       )}
 
       {/* Success Dialog */}
-      <Dialog open={gameStatus === 'success'} onOpenChange={() => {}}>
+      <Dialog open={gameStatus === 'success'} onOpenChange={(open) => { if (!open) resetGame() }}>
         <DialogContent className="glass border-white/10">
           <DialogHeader>
             <DialogTitle className="text-2xl flex items-center gap-2">
@@ -344,7 +357,7 @@ export function GamePage() {
       </Dialog>
 
       {/* Failed Dialog */}
-      <Dialog open={gameStatus === 'failed'} onOpenChange={() => {}}>
+      <Dialog open={gameStatus === 'failed'} onOpenChange={(open) => { if (!open) resetGame() }}>
         <DialogContent className="max-w-2xl glass border-white/10">
           <DialogHeader>
             <DialogTitle className="text-2xl flex items-center gap-2">

@@ -19,6 +19,7 @@ const router = new Router<AuthState>();
 /**
  * GET /api/redemption/history
  * Gets all redemption codes earned by the current user
+ * Note: puzzleId is hidden to prevent cheating
  */
 router.get("/history", requireAuth, (ctx: Context<AuthState>) => {
   const userId = ctx.state.user!.id;
@@ -26,10 +27,9 @@ router.get("/history", requireAuth, (ctx: Context<AuthState>) => {
   try {
     const codes = getUserCodes(userId);
     
-    // Format codes for display
+    // Format codes for display (hide puzzleId to prevent cheating)
     const formattedCodes = codes.map(code => ({
       code: formatCodeForDisplay(code.code),
-      puzzleId: code.puzzle_id,
       createdAt: code.created_at,
       isUsed: code.is_used,
       usedAt: code.used_at,

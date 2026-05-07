@@ -8,10 +8,11 @@ import { Router, Context } from "../deps.ts";
 import type { AuthState } from "../middleware/auth.ts";
 import { requireAuth } from "../middleware/auth.ts";
 import {
-  getBalance,
   getPointsInfo,
   getHistory,
   getPuzzleRewardPoints,
+  getMaxPointsBalance,
+  hasReachedPointsCap,
 } from "../services/points_service.ts";
 
 const router = new Router<AuthState>();
@@ -28,12 +29,15 @@ router.get("/balance", requireAuth, (ctx: Context<AuthState>) => {
     balance: points.balance,
     totalEarned: points.total_earned,
     puzzleReward: getPuzzleRewardPoints(),
+    maxBalance: getMaxPointsBalance(),
+    isAtCap: hasReachedPointsCap(userId),
   };
 });
 
 /**
  * GET /api/points/history
  * Get current user's point transaction history
+ * Note: referenceId is hidden to prevent puzzle ID leakage
  */
 router.get("/history", requireAuth, (ctx: Context<AuthState>) => {
   const userId = ctx.state.user!.id;
@@ -47,8 +51,8 @@ router.get("/history", requireAuth, (ctx: Context<AuthState>) => {
       id: t.id,
       amount: t.amount,
       type: t.type,
-      referenceId: t.reference_id,
-      description: t.description,
+      // Hide referenceId to prevent puzzle ID leakage
+      description: t.type === "puzzle_reward" ? "解谜奖励" : t.description,
       createdAt: t.created_at,
     })),
   };

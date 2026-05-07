@@ -135,9 +135,14 @@ export async function setSessionCookie(
   sessionToken: string,
   maxAge: number = 7 * 24 * 60 * 60
 ): Promise<void> {
+  // 在反向代理后面时，使用 TRUST_PROXY 环境变量
+  const isProduction = Deno.env.get("DENO_ENV") === "production";
+  const trustProxy = Deno.env.get("TRUST_PROXY") === "true";
+  const useSecureCookie = isProduction && !trustProxy;
+  
   await ctx.cookies.set(SESSION_COOKIE_NAME, sessionToken, {
     httpOnly: true,
-    secure: Deno.env.get("DENO_ENV") === "production",
+    secure: useSecureCookie,
     sameSite: "lax",
     maxAge,
     path: "/",

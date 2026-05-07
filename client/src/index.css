@@ -1,18 +1,18 @@
 @import "tailwindcss";
 
-/* ARC Color Palette - 10 colors (0-9) */
+/* ARC Color Palette - 10 colors (0-9) Macaron Style */
 :root {
-  /* ARC puzzle colors */
-  --arc-0: #000000; /* Black */
-  --arc-1: #0074D9; /* Blue */
-  --arc-2: #FF4136; /* Red */
-  --arc-3: #2ECC40; /* Green */
-  --arc-4: #FFDC00; /* Yellow */
-  --arc-5: #AAAAAA; /* Gray */
-  --arc-6: #F012BE; /* Magenta */
-  --arc-7: #FF851B; /* Orange */
-  --arc-8: #7FDBFF; /* Cyan */
-  --arc-9: #B10DC9; /* Purple */
+  /* ARC puzzle colors - Macaron palette (carefully selected for distinction) */
+  --arc-0: #3D3D3D; /* Charcoal */
+  --arc-1: #7EC8E3; /* Sky Blue */
+  --arc-2: #FF6B6B; /* Coral Red */
+  --arc-3: #B5E48C; /* Lime Green */
+  --arc-4: #FFEB99; /* Cream Yellow */
+  --arc-5: #BEBEBE; /* Silver Gray */
+  --arc-6: #E0BBE4; /* Lavender */
+  --arc-7: #FFCBA4; /* Peach Orange */
+  --arc-8: #45B7D1; /* Teal/Cyan */
+  --arc-9: #FFB6C1; /* Light Pink */
 
   /* shadcn/ui dark theme variables - Enhanced */
   --background: 224 71% 4%;
